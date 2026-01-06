@@ -1,9 +1,8 @@
-import { FilePlus2, History } from "lucide-react";
+import { FilePlus2 } from "lucide-react";
 import Link from "next/link";
 
 const navLinks = [
   { href: "#", label: "Nueva Solicitud", icon: FilePlus2, active: true },
-  { href: "#", label: "Historial", icon: History, active: false },
 ];
 
 export function AppSidebar() {
