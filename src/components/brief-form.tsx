@@ -61,7 +61,7 @@ export function BriefForm() {
     resolver: zodResolver(briefFormSchema),
     defaultValues: {
       clientName: "",
-      consecutive: "",
+      consecutive: "FVNY-",
       projectName: "",
       deadline: "",
       format: "Post IG/FB (1080x1080)",
@@ -70,9 +70,12 @@ export function BriefForm() {
       bodyText: "",
       cta: "",
       references: "",
+      otherFormat: "",
     },
   });
 
+  const watchedFormat = form.watch("format");
+  
   const generatePdf = async () => {
     const formElement = formRef.current;
     if (!formElement) return;
@@ -113,7 +116,13 @@ export function BriefForm() {
     startTransition(async () => {
       setError(null);
       setResult(null);
-      const response = await processBriefAction(values);
+      
+      const submissionValues = { ...values };
+      if (submissionValues.format === "Otro") {
+        submissionValues.format = submissionValues.otherFormat || "Otro";
+      }
+
+      const response = await processBriefAction(submissionValues);
       if (response.success) {
         setResult(response.data);
          window.scrollTo({
@@ -163,7 +172,7 @@ TAGS: ${result.tags.join(', ')}
                   <FormItem><FormLabel>Nombre del Cliente</FormLabel><FormControl><Input placeholder="Nombre de la empresa o médico" {...field} /></FormControl><FormMessage /></FormItem>
                 )}/>
                 <FormField control={form.control} name="consecutive" render={({ field }) => (
-                  <FormItem><FormLabel>Consecutivo Interno</FormLabel><FormControl><Input placeholder="Ej: #001-2024" {...field} /></FormControl><FormMessage /></FormItem>
+                  <FormItem><FormLabel>Consecutivo Interno</FormLabel><FormControl><Input placeholder="Ej: FVNY-001" {...field} /></FormControl><FormMessage /></FormItem>
                 )}/>
               </div>
             </div>
@@ -193,7 +202,19 @@ TAGS: ${result.tags.join(', ')}
                         <SelectItem value="Banner Web">Banner Web</SelectItem>
                         <SelectItem value="PDF Informativo">PDF Informativo</SelectItem>
                         <SelectItem value="Imagen WhatsApp">Imagen WhatsApp</SelectItem>
-                        <SelectItem value="Otro">Otro (Especificar)</SelectItem>
+                        <SelectItem value="Stand 3*2">Stand 3*2</SelectItem>
+                        <SelectItem value="Stand 3*3">Stand 3*3</SelectItem>
+                        <SelectItem value="Stand 4.2">Stand 4.2</SelectItem>
+                        <SelectItem value="Modelado 3D">Modelado 3D</SelectItem>
+                        <SelectItem value="Animacion 2D">Animación 2D</SelectItem>
+                        <SelectItem value="Animacion 3D">Animación 3D</SelectItem>
+                        <SelectItem value="Video Multimedia">Video Multimedia</SelectItem>
+                        <SelectItem value="Edicion de fotos">Edición de Fotos</SelectItem>
+                        <SelectItem value="Edicion de Video">Edición de Video</SelectItem>
+                        <SelectItem value="Grabacion Profesional">Grabación Profesional</SelectItem>
+                        <SelectItem value="Fotografia Profesional">Fotografía Profesional</SelectItem>
+                        <SelectItem value="Software CRM">Software CRM</SelectItem>
+                        <SelectItem value="Otro">Otro</SelectItem>
                       </SelectContent>
                     </Select>
                   <FormMessage /></FormItem>
@@ -212,6 +233,19 @@ TAGS: ${result.tags.join(', ')}
                   <FormMessage /></FormItem>
                 )}/>
               </div>
+               {watchedFormat === "Otro" && (
+                <div className="mt-6">
+                  <FormField control={form.control} name="otherFormat" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Especifique el formato</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Describa el formato requerido" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}/>
+                </div>
+              )}
             </div>
 
             <div>

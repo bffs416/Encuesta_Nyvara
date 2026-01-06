@@ -11,6 +11,15 @@ export const briefFormSchema = z.object({
   bodyText: z.string().optional(),
   cta: z.string().optional(),
   references: z.string().optional(),
+  otherFormat: z.string().optional(),
+}).refine(data => {
+    if (data.format === 'Otro') {
+        return !!data.otherFormat && data.otherFormat.length > 0;
+    }
+    return true;
+}, {
+    message: 'Especifique el formato cuando se selecciona "Otro".',
+    path: ['otherFormat'],
 });
 
 export type BriefFormValues = z.infer<typeof briefFormSchema>;
