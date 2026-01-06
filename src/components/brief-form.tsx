@@ -2,8 +2,10 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useState, useTransition } from "react";
-import { Loader2, Copy, Sparkles } from "lucide-react";
+import { useState, useTransition, useRef } from "react";
+import { Loader2, Copy, Sparkles, FileDown } from "lucide-react";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 import { processBriefAction } from "@/app/actions";
 import { briefFormSchema, type BriefFormValues } from "@/app/schemas";
@@ -53,6 +55,7 @@ export function BriefForm() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const form = useForm<BriefFormValues>({
     resolver: zodResolver(briefFormSchema),
@@ -69,6 +72,42 @@ export function BriefForm() {
       references: "",
     },
   });
+
+  const generatePdf = async () => {
+    const formElement = formRef.current;
+    if (!formElement) return;
+
+    try {
+      const canvas = await html2canvas(formElement, {
+        scale: 2, 
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'px',
+        format: [canvas.width, canvas.height]
+      });
+      
+      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+      const consecutive = form.getValues("consecutive") || "brief";
+      pdf.save(`brief-${consecutive}.pdf`);
+      toast({
+        title: "PDF Generado",
+        description: "El PDF del brief ha sido descargado.",
+        className: "bg-primary text-primary-foreground"
+      });
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast({
+        variant: "destructive",
+        title: "Error al generar PDF",
+        description: "No se pudo crear el archivo PDF.",
+      });
+    }
+  };
+
 
   function onSubmit(values: BriefFormValues) {
     startTransition(async () => {
@@ -115,7 +154,7 @@ TAGS: ${result.tags.join(', ')}
     <Card className="shadow-lg border-accent/20">
       <CardContent className="p-10">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
+          <form ref={formRef} onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
             
             <div>
               <SectionHeader step="01" title="Identificación del Cliente" />
@@ -207,7 +246,17 @@ TAGS: ${result.tags.join(', ')}
               >
                 {isPending ? <Loader2 className="animate-spin" /> : "Generar Registro de Envío"}
               </Button>
-              <Button type="reset" variant="outline" onClick={() => {form.reset(); setResult(null); setError(null);}} className="h-12 px-8 text-xs uppercase tracking-widest">
+               <Button 
+                type="button" 
+                variant="outline"
+                onClick={generatePdf} 
+                disabled={isPending || !form.formState.isValid}
+                className="w-auto h-12 px-8 text-xs font-bold uppercase tracking-widest"
+              >
+                <FileDown className="mr-2"/>
+                Exportar PDF
+              </Button>
+              <Button type="reset" variant="outline" onClick={() => {form.reset(); setResult(null); setError(null);}} className="h-12 px-8 text-xs uppercase tracking-widest ml-auto">
                 Limpiar
               </Button>
             </div>
